@@ -11,7 +11,7 @@ const getGoods = async () => {
   const res = await axios.get('http://pcapi-xiaotuxian-front-devtest.itheima.net/goods?id=1369155859933827074')
   goods.value = res.data.result
   pathMap=getPathMap(goods.value)
-  console.log(pathMap);
+  // console.log(pathMap);
   initDisabledStatus(goods.value.specs,pathMap)
 }
 onMounted(() => getGoods())
@@ -24,6 +24,9 @@ const changeSelect=(item,val)=>{
     item.values.forEach(item=>item.selected=false)
     val.selected=true
   }
+  const arr= getSelectedValues(goods.value.specs)
+  console.log(arr);
+  updateDisabledStatus(goods.value.specs,pathMap)
 }
 // 生成有效路径字典对象
 const getPathMap = (goods) => {
@@ -64,6 +67,32 @@ const initDisabledStatus = (specs,pathMap) => {
   
   })
 }
+// 获取选中匹配数组 ['黑色',undefined,undefined]
+const getSelectedValues=(specs)=>{
+  const arr=[]
+  specs.forEach(spec=>{
+    // 找到selected为true的值 并且把其name添加数组的对应位置
+    const selectedVal=spec.values.find(item=>item.selected)
+    arr.push(selectedVal?selectedVal.name:undefined)
+  })
+  return arr
+}
+// 切换时更新禁用状态
+const updateDisabledStatus=(specs,pathMap)=>{
+  specs.forEach((spec,index)=>{
+    const selectedValues=getSelectedValues(specs)
+    spec.values.forEach(val=>{
+      selectedValues[index]=val.name
+      const key=selectedValues.filter(value=>value).join('-')
+      if(pathMap[key]){
+        val.disabled=false
+      }else{
+        val.disabled=true
+      }
+    })
+  })
+}
+
 </script>
 
 <template>
