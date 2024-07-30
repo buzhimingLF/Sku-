@@ -4,17 +4,20 @@ import axios from 'axios'
 import bwPowerSet from './power-set'
 // 商品数据
 const goods = ref({})
+let pathMap={}
 const getGoods = async () => {
   // 1135076  初始化就有无库存的规格
   // 1369155859933827074 更新之后有无库存项（蓝色-20cm-中国）
   const res = await axios.get('http://pcapi-xiaotuxian-front-devtest.itheima.net/goods?id=1369155859933827074')
   goods.value = res.data.result
-  const pathMap=getPathMap(goods.value)
+  pathMap=getPathMap(goods.value)
   console.log(pathMap);
+  initDisabledStatus(goods.value.specs,pathMap)
 }
 onMounted(() => getGoods())
 
 const changeSelect=(item,val)=>{
+  if(val.disabled===true) return
   if(val.selected===true){
     val.selected===false
   }else{
@@ -46,9 +49,21 @@ const getPathMap = (goods) => {
     })
   })
   return pathMap
-
 }
-
+// 初始化禁用状态
+const initDisabledStatus = (specs,pathMap) => {
+  specs.forEach(spec=>{
+    spec.values.forEach(val=>{
+      if(pathMap[val.name]){
+        // 增加字段
+        val.disabled=false
+      }else{
+        val.disabled=true
+      }
+    })
+  
+  })
+}
 </script>
 
 <template>
@@ -58,9 +73,9 @@ const getPathMap = (goods) => {
       <dd>
         <template v-for="val in item.values" :key="val.name" >
           <!-- 图片类型规格 -->
-          <img v-if="val.picture" :class="{selected:val.selected}" @click="changeSelect(item,val)" :src="val.picture"  :title="val.name">
+          <img v-if="val.picture" :class="{selected:val.selected,disabled:val.disabled}" @click="changeSelect(item,val)" :src="val.picture"  :title="val.name">
           <!-- 文字类型规格 -->
-          <span v-else :class="{selected:val.selected}" @click="changeSelect(item,val)">{{ val.name }}</span>
+          <span v-else :class="{selected:val.selected,disabled:val.disabled}" @click="changeSelect(item,val)">{{ val.name }}</span>
         </template>
       </dd>
     </dl>
