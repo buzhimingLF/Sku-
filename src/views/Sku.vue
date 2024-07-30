@@ -1,6 +1,7 @@
 <script setup>
 import { onMounted, ref } from 'vue'
 import axios from 'axios'
+import bwPowerSet from './power-set'
 // 商品数据
 const goods = ref({})
 const getGoods = async () => {
@@ -8,8 +9,45 @@ const getGoods = async () => {
   // 1369155859933827074 更新之后有无库存项（蓝色-20cm-中国）
   const res = await axios.get('http://pcapi-xiaotuxian-front-devtest.itheima.net/goods?id=1369155859933827074')
   goods.value = res.data.result
+  const pathMap=getPathMap(goods.value)
+  console.log(pathMap);
 }
 onMounted(() => getGoods())
+
+const changeSelect=(item,val)=>{
+  if(val.selected===true){
+    val.selected===false
+  }else{
+    item.values.forEach(item=>item.selected=false)
+    val.selected=true
+  }
+}
+// 生成有效路径字典对象
+const getPathMap = (goods) => {
+  const pathMap={}
+  // 根据skus字段生成有效的sku数组
+  const effectSkus=goods.skus.filter(sku=>sku.inventory>0)
+  // 根据有效sku使用算法求所有匹配子级 如[1,2]=>[[1],[2],[1,2]]
+  effectSkus.forEach(sku=>{
+    // 获得匹配的valueName组成的数组 [1,2]
+    const selectedValArr=sku.specs.map(val=>val.valueName)
+    // 使用算法获得子集 [[1],[2],[1,2]]
+    const valueArrPowerSet= bwPowerSet(selectedValArr)
+    // 把得到的子集生成最终的路径字典对象 
+    valueArrPowerSet.forEach(arr=>{
+       // 根据Arr得到字符串的key，约定使用-分割 ['蓝色'，'美国'] => '蓝色-美国'
+       const key = arr.join('-')
+      // 给pathMap设置数据
+      if (pathMap[key]) {
+        pathMap[key].push(sku.id)
+      } else {
+        pathMap[key] = [sku.id]
+      }
+    })
+  })
+  return pathMap
+
+}
 
 </script>
 
@@ -18,11 +56,11 @@ onMounted(() => getGoods())
     <dl v-for="item in goods.specs" :key="item.id">
       <dt>{{ item.name }}</dt>
       <dd>
-        <template v-for="val in item.values" :key="val.name">
+        <template v-for="val in item.values" :key="val.name" >
           <!-- 图片类型规格 -->
-          <img v-if="val.picture" :src="val.picture" :title="val.name">
+          <img v-if="val.picture" :class="{selected:val.selected}" @click="changeSelect(item,val)" :src="val.picture"  :title="val.name">
           <!-- 文字类型规格 -->
-          <span v-else>{{ val.name }}</span>
+          <span v-else :class="{selected:val.selected}" @click="changeSelect(item,val)">{{ val.name }}</span>
         </template>
       </dd>
     </dl>
