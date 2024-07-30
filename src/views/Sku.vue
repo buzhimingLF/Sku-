@@ -24,9 +24,21 @@ const changeSelect=(item,val)=>{
     item.values.forEach(item=>item.selected=false)
     val.selected=true
   }
-  const arr= getSelectedValues(goods.value.specs)
-  console.log(arr);
   updateDisabledStatus(goods.value.specs,pathMap)
+  // 产出sku对象数据
+  const index= getSelectedValues(goods.value.specs).findIndex(item=>item===undefined)
+  if(index>-1){
+    // console.log('信息不完整');
+    return
+  }else{
+    // console.log('可以产出');
+    // 获取sku对象
+    const key=getSelectedValues(goods.value.specs).join('-')
+    const skuIds=pathMap[key]
+    // console.log(skuIds);
+    const skuObj=goods.value.skus.find(item=>item.id=skuIds[0])
+    console.log(skuObj);//sku对象 可以传数据库
+  }
 }
 // 生成有效路径字典对象
 const getPathMap = (goods) => {
